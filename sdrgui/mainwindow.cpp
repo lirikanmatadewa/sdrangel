@@ -135,7 +135,7 @@ MainWindow::MainWindow(qtwebapp::LoggerWithFile* logger, const MainParser& parse
 	m_profileDialog(nullptr),
 	m_fftWisdomProcess(nullptr)
 {
-	setWindowTitle("BWE Solutions - Navix PD100");
+	setWindowTitle("BWE Solutions - ES300");
 #ifdef ANDROID
 	bool showWelcome = true;
 #else
@@ -146,7 +146,7 @@ MainWindow::MainWindow(qtwebapp::LoggerWithFile* logger, const MainParser& parse
 	QAccessible::installFactory(AccessibleValueDialZ::factory);
 
 	qDebug() << "MainWindow::MainWindow: start";
-	setWindowTitle("Navix PD100");
+	setWindowTitle("ES300");
 
 	m_instance = this;
 	m_mainCore->m_logger = logger;
@@ -161,14 +161,14 @@ MainWindow::MainWindow(qtwebapp::LoggerWithFile* logger, const MainParser& parse
 	font.setPointSize(9);
 	qApp->setFont(font);
 
-	QPixmap logoPixmap(":/navix_black.png");
+	QPixmap logoPixmap(":/es300_logo.png");
 	SDRangelSplash* splash = new SDRangelSplash(logoPixmap);
 	splash->setMessageRect(QRect(40, 150, 350, 18));
 	splash->show();
 	splash->showStatusMessage("starting...", Qt::white);
 	splash->showStatusMessage("starting...", Qt::white);
 
-	setWindowIcon(QIcon(":/navic_icon.png"));
+	setWindowIcon(QIcon(":/es300_icon.png"));
 #ifndef ANDROID
 	// To save screen space on Android, don't have menu bar. Instead menus are accessed via toolbar button
 	createMenuBar(nullptr);
@@ -423,6 +423,30 @@ void MainWindow::sampleSourceAdd(Workspace* deviceWorkspace, Workspace* spectrum
 		&MainSpectrumGUI::addIqReplaySignal,
 		this,
 		[=]() { this->openIqReplayDialog(deviceWorkspace, spectrumWorkspace); }
+	);
+
+	QObject::connect(
+		mainSpectrumGUI,
+		&MainSpectrumGUI::addAISFeature,
+		this,
+		[=]() {
+			QStringList featureNames;
+			m_pluginManager->listFeatures(featureNames);
+
+			int aisFeatureIndex = featureNames.indexOf("AIS");
+
+			if (aisFeatureIndex >= 0)
+			{
+				this->featureAddClicked(
+					spectrumWorkspace,
+					aisFeatureIndex
+				);
+			}
+			else
+			{
+				qDebug() << "AIS feature not found";
+			}
+		}
 	);
 
 	QObject::connect(
@@ -1662,9 +1686,9 @@ void MainWindow::createMenuBar(QToolButton* button)
 	removeEmptyWorkspacesAction->setToolTip("Remove empty workspaces");
 	QObject::connect(removeEmptyWorkspacesAction, &QAction::triggered, this, &MainWindow::removeEmptyWorkspaces);
 
-	QAction* configurationsAction = preferencesMenu->addAction("&Configurations...");
+	/*QAction* configurationsAction = preferencesMenu->addAction("&Configurations...");
 	configurationsAction->setToolTip("Manage configurations");
-	QObject::connect(configurationsAction, &QAction::triggered, this, &MainWindow::on_action_Configurations_triggered);
+	QObject::connect(configurationsAction, &QAction::triggered, this, &MainWindow::on_action_Configurations_triggered);*/
 	QAction* audioAction = preferencesMenu->addAction("&Audio...");
 	audioAction->setToolTip("Audio preferences");
 	QObject::connect(audioAction, &QAction::triggered, this, &MainWindow::on_action_Audio_triggered);
@@ -1673,14 +1697,14 @@ void MainWindow::createMenuBar(QToolButton* button)
 	QObject::connect(graphicsAction, &QAction::triggered, this, &MainWindow::on_action_Graphics_triggered);
 	/*QAction* loggingAction = preferencesMenu->addAction("&Logging...");
 	loggingAction->setToolTip("Logging preferences");
-	QObject::connect(loggingAction, &QAction::triggered, this, &MainWindow::on_action_Logging_triggered);*/
+	QObject::connect(loggingAction, &QAction::triggered, this, &MainWindow::on_action_Logging_triggered); */
 	QAction* myPositionAction = preferencesMenu->addAction("My &Position...");
 	myPositionAction->setToolTip("Set station position");
 	QObject::connect(myPositionAction, &QAction::triggered, this, &MainWindow::on_action_My_Position_triggered);
-	QAction* fftAction = preferencesMenu->addAction("&FFT...");
+	/*QAction* fftAction = preferencesMenu->addAction("&FFT...");
 	fftAction->setToolTip("Set FFT preferences");
 	QObject::connect(fftAction, &QAction::triggered, this, &MainWindow::on_action_FFT_triggered);
-	/*QAction* fftWisdomAction = preferencesMenu->addAction("&FFTW Wisdom...");
+	QAction* fftWisdomAction = preferencesMenu->addAction("&FFTW Wisdom...");
 	fftWisdomAction->setToolTip("Set FFTW cache");
 	QObject::connect(fftWisdomAction, &QAction::triggered, this, &MainWindow::on_action_FFTWisdom_triggered);
 	QMenu* devicesMenu = preferencesMenu->addMenu("&Devices");
@@ -1703,20 +1727,17 @@ void MainWindow::createMenuBar(QToolButton* button)
 	QAction* loadedPluginsAction = helpMenu->addAction("Loaded &Plugins...");
 	loadedPluginsAction->setToolTip("List available plugins");
 	QObject::connect(loadedPluginsAction, &QAction::triggered, this, &MainWindow::on_action_Loaded_Plugins_triggered);*/
-	QAction* aboutAction = helpMenu->addAction("&About Navix PD100...");
-	aboutAction->setToolTip("Navix PD100 application details");
+	QAction* aboutAction = helpMenu->addAction("&About ES300...");
+	aboutAction->setToolTip("ES300 application details");
 	QObject::connect(aboutAction, &QAction::triggered, this, &MainWindow::on_action_About_triggered);
 }
 
 void MainWindow::createStatusBar()
 {
-	QString qtVersionStr = QString("Qt %1 ").arg(QT_VERSION_STR);
-	QString openGLVersionStr = QString("OpenGL %1 ").arg(openGLVersion());
 #if QT_VERSION >= QT_VERSION_CHECK(5, 4, 0)
-	m_showSystemWidget = new QLabel("Navix PD100 " + qApp->applicationVersion() + " " + qtVersionStr + openGLVersionStr
-		+ QSysInfo::currentCpuArchitecture() + " " + QSysInfo::prettyProductName(), this);
+	m_showSystemWidget = new QLabel("ES300 ", this);
 #else
-	m_showSystemWidget = new QLabel("Navix PD100 " + qApp->applicationVersion() + " " + qtVersionStr + openGLVersionStr, this);
+	m_showSystemWidget = new QLabel("ES300 ", this);
 #endif
 	statusBar()->addPermanentWidget(m_showSystemWidget);
 
@@ -2127,6 +2148,13 @@ void MainWindow::addWorkspace()
 		&Workspace::stopAllDevices,
 		this,
 		&MainWindow::stopAllDevices
+	);
+
+	QObject::connect(
+		m_workspaces.back(),
+		&Workspace::addRxDeviceInWorkspace,
+		this,
+		[=](int workspaceIndex, int deviceIndex) { this->sampleSourceAddInWorkspace(workspaceIndex, deviceIndex); }
 	);
 
 	if (m_workspaces.size() > 1)
@@ -3133,4 +3161,21 @@ void MainWindow::orientationChanged(Qt::ScreenOrientation orientation)
 #else
 	(void)orientation;
 #endif
+}
+
+void MainWindow::sampleSourceAddInWorkspace(int workspaceIndex, int deviceIndex)
+{
+	qDebug() << "MainWindow::sampleSourceAddInWorkspace: workspaceIndex = " << workspaceIndex << " | deviceIndex = " << deviceIndex;
+
+	// Create workspaces as needed
+	while (workspaceIndex >= (int)m_workspaces.size())
+	{
+		addWorkspace();
+	}
+
+	if ((workspaceIndex >= 0) && (workspaceIndex < (int)m_workspaces.size()))
+	{
+		Workspace* workspace = m_workspaces[workspaceIndex];
+		sampleSourceAdd(workspace, workspace, deviceIndex);
+	}
 }

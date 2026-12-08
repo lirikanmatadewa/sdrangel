@@ -103,6 +103,16 @@ BladeRF2InputGui::BladeRF2InputGui(DeviceUISet *deviceUISet, QWidget* parent) :
     m_resizer.enableChildMouseTracking();
 
     ui->overclock->setVisible(false);
+
+    ui->bandwidthLabel->hide();
+    ui->bandwidth->hide();
+    ui->bandwidthUnit->hide();
+
+    ui->label_fcPos->hide();
+    ui->fcPos->hide();
+    ui->label_decim->hide();
+    ui->decim->hide();
+
 }
 
 BladeRF2InputGui::~BladeRF2InputGui()
@@ -552,7 +562,7 @@ void BladeRF2InputGui::updateStatus()
                 ui->startStop->setStyleSheet("QToolButton { background:rgb(79,79,79); }");
                 break;
             case DeviceAPI::StIdle:
-                ui->startStop->setStyleSheet("QToolButton { background-color : blue; }");
+                ui->startStop->setStyleSheet("QToolButton { background-color : red; }");
                 break;
             case DeviceAPI::StRunning:
                 ui->startStop->setStyleSheet("QToolButton { background-color : green; }");
@@ -631,4 +641,9 @@ void BladeRF2InputGui::makeUIConnections()
     QObject::connect(ui->transverter, &TransverterButton::clicked, this, &BladeRF2InputGui::on_transverter_clicked);
     QObject::connect(ui->startStop, &ButtonSwitch::toggled, this, &BladeRF2InputGui::on_startStop_toggled);
     QObject::connect(ui->sampleRateMode, &QToolButton::toggled, this, &BladeRF2InputGui::on_sampleRateMode_toggled);
+
+    ui->biasTee->hide();
+    ui->LOppm->hide();
+    ui->LOppmLabel->hide();
+    ui->LOppmText->hide();
 }

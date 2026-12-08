@@ -28,7 +28,6 @@
 #include <QDebug>
 #include <QTime>
 #include "dsp/dspcommands.h"
-#include "samplesinkfifo.h"
 
 DSPDeviceSourceEngine::DSPDeviceSourceEngine(uint uid, QObject* parent) :
 	QThread(parent),
@@ -355,7 +354,13 @@ void DSPDeviceSourceEngine::work()
 		SampleVector::iterator part2begin;
 		SampleVector::iterator part2end;
 
-		std::size_t count = sampleFifo->readBegin((unsigned int)requestedCount, &part1begin, &part1end, &part2begin, &part2end);
+		std::size_t count = sampleFifo->readBegin(
+			(unsigned int)requestedCount,
+			&part1begin,
+			&part1end,
+			&part2begin,
+			&part2end
+		);
 
 		// first part of FIFO data
 		if (part1begin != part1end)
@@ -366,10 +371,12 @@ void DSPDeviceSourceEngine::work()
 			}
 
 			// feed data to direct sinks
-			for (BasebandSampleSinks::const_iterator it = m_basebandSampleSinks.begin(); it != m_basebandSampleSinks.end(); ++it) {
+			for (BasebandSampleSinks::const_iterator it = m_basebandSampleSinks.begin();
+				it != m_basebandSampleSinks.end();
+				++it)
+			{
 				(*it)->feed(part1begin, part1end, positiveOnly);
 			}
-
 		}
 
 		// second part of FIFO data (used when block wraps around)
@@ -381,10 +388,12 @@ void DSPDeviceSourceEngine::work()
 			}
 
 			// feed data to direct sinks
-			for (BasebandSampleSinks::const_iterator it = m_basebandSampleSinks.begin(); it != m_basebandSampleSinks.end(); it++) {
+			for (BasebandSampleSinks::const_iterator it = m_basebandSampleSinks.begin();
+				it != m_basebandSampleSinks.end();
+				++it)
+			{
 				(*it)->feed(part2begin, part2end, positiveOnly);
 			}
-
 		}
 
 		// adjust FIFO pointers
@@ -557,7 +566,7 @@ void DSPDeviceSourceEngine::handleSynchronousMessages()
 	qDebug("DSPDeviceSourceEngine::handleSynchronousMessages START - at %s", qPrintable(startTime.toString("hh:mm:ss.zzz")));
 
 	Message* message = m_syncMessenger.getMessage();
-
+	
 	if (DSPAcquisitionInit::match(*message))
 	{
 		setState(gotoIdle());
@@ -615,7 +624,9 @@ void DSPDeviceSourceEngine::handleSynchronousMessages()
 
 	QTime endTime = QTime::currentTime();
 	int elapsedMs = startTime.msecsTo(endTime);
-	qDebug("DSPDeviceSourceEngine::handleSynchronousMessages END - Completed in %d ms (finished at %s)", elapsedMs, qPrintable(endTime.toString("hh:mm:ss.zzz")));
+	qDebug("DSPDeviceSourceEngine::handleSynchronousMessages END - Completed in %d ms (finished at %s)",
+		elapsedMs,
+		qPrintable(endTime.toString("hh:mm:ss.zzz")));
 }
 
 void DSPDeviceSourceEngine::handleInputMessages()

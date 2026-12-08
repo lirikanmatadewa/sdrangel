@@ -26,6 +26,7 @@
 #include <QDockWidget>
 #include <QMainWindow>
 #include <QDebug>
+#include <QLocale>
 
 #include "ui_rdfdemodgui.h"
 #include "dsp/dspengine.h"
@@ -38,18 +39,7 @@
 #include "gui/audioselectdialog.h"
 #include "maincore.h"
 
-#include <QNetworkAccessManager>
-#include <QNetworkRequest>
-#include <QNetworkReply>
-#include <QUrl>
-#include <QJsonDocument>
-#include <QJsonObject>
-#include <QNetworkProxy>
 
-#include <QFile>
-#include <QTextStream>
-#include <QStandardPaths>
-#include <QDir>
 
 #include "rdfdemod.h"
 
@@ -198,72 +188,6 @@ void RDFDemodGUI::on_audioMute_toggled(bool checked)
     applySettings();
 }
 
-void RDFDemodGUI::on_DF()
-{
-    qint64 cfHz = m_deviceCenterFrequency;
-    double cfMHz = static_cast<double>(cfHz) / 1000000.0;
-
-    qDebug() << "DF Clicked :: CF(Hz) =" << cfHz;
-    qDebug() << "DF Clicked :: CF(MHz float) =" << QString::number(cfMHz, 'f', 4);
-
-    //QUrl url("http://192.168.1.10:8080/api/daq/center-freq");
-    QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-
-    QFile file(path + "/ip_device.txt");
-
-    QString ip = "192.168.1.10";
-
-    if (file.open(QIODevice::ReadOnly | QIODevice::Text))
-    {
-        QTextStream in(&file);
-        QString savedIp = in.readLine().trimmed();
-
-        if (!savedIp.isEmpty())
-        {
-            ip = savedIp;
-        }
-
-        file.close();
-    }
-
-    QString urlString = QString("http://%1:8080/api/daq/center-freq").arg(ip);
-
-    qDebug() << "Using API URL:" << urlString;
-
-    QUrl url(urlString);
-    QNetworkRequest request(url);
-
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-    request.setRawHeader("accept", "*/*");
-
-    QJsonObject json;
-    json["daq_center_freq"] = cfMHz;
-
-    QJsonDocument doc(json);
-    QByteArray data = doc.toJson(QJsonDocument::Compact);
-
-    qDebug() << "POST Payload:" << data;
-
-    QNetworkReply* reply = m_networkManager->post(request, data);
-
-    connect(reply, &QNetworkReply::finished, this, [reply]() {
-        int statusCode = reply->attribute(QNetworkRequest::HttpStatusCodeAttribute).toInt();
-        QByteArray response = reply->readAll();
-
-        if (reply->error() != QNetworkReply::NoError) {
-            qDebug() << "HTTP Status:" << statusCode;
-            qDebug() << "API Error:" << reply->errorString();
-            qDebug() << "API Body:" << response;
-        }
-        else {
-            qDebug() << "HTTP Status:" << statusCode;
-            qDebug() << "API Response:" << response;
-        }
-
-        reply->deleteLater();
-        });
-}
-
 void RDFDemodGUI::onWidgetRolled(QWidget* widget, bool rollDown)
 {
     (void) widget;
@@ -356,8 +280,8 @@ RDFDemodGUI::RDFDemodGUI(PluginAPI* pluginAPI, DeviceUISet *deviceUISet, Baseban
     ui->deltaFrequency->setColorMapper(ColorMapper(ColorMapper::GrayGold));
     //ui->deltaFrequency->setValueRange(false, 8, -99999999, 99999999);
     ui->deltaFrequency->setValueRange(false, 7, 0, 99999999);
-    ui->deltaFrequencyLabel->setText("Freq from Device");
-    
+    ui->deltaFrequencyLabel->setText("Delta Freq");
+
     //// Setup Timer untuk API GET
     //// ==========================================
     //// RESET STATUS KRAKEN SYNC KE "0" SAAT STARTUP
@@ -372,10 +296,6 @@ RDFDemodGUI::RDFDemodGUI(PluginAPI* pluginAPI, DeviceUISet *deviceUISet, Baseban
     //    syncFile.close();
     //}
     //// ==========================================
-
-    // Beri nilai awal untuk kedua label status
-    ui->connStatusLabel->setText("Device Status : <span style='color: #cc0000; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>Disconnected</span>");
-    ui->daqStatusLabel->setText("DAQ Status : <span style='color: #cc0000; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>Disconnected</span>");
 
     ui->channelPowerMeter->setColorTheme(LevelMeterSignalDB::ColorGreenAndBlue);
 
@@ -428,33 +348,14 @@ RDFDemodGUI::RDFDemodGUI(PluginAPI* pluginAPI, DeviceUISet *deviceUISet, Baseban
     ui->channelPowerUnits->setVisible(false);
 
 
-    m_networkManager = new QNetworkAccessManager(this);
-    m_networkManager->setProxy(QNetworkProxy::NoProxy);
-
-    // Setup Timer untuk API GET
-    m_apiTimer = new QTimer(this);
-    connect(m_apiTimer, &QTimer::timeout, this, &RDFDemodGUI::fetchCenterFreq);
-    connect(m_apiTimer, &QTimer::timeout, this, &RDFDemodGUI::fetchDaqStatus);
-    m_apiTimer->start(2000);
 }
 
 RDFDemodGUI::~RDFDemodGUI()
 {
-    if (m_apiTimer) {
-        m_apiTimer->stop();
-        m_apiTimer->disconnect();
-    }
-
     this->disconnect();
 
     if (m_rdfDemod) {
         m_rdfDemod->setMessageQueueToGUI(nullptr);
-    }
-
-    if (m_networkManager) {
-        m_networkManager->disconnect();
-        m_networkManager->deleteLater();
-        m_networkManager = nullptr;
     }
 
     delete ui;
@@ -580,7 +481,6 @@ void RDFDemodGUI::makeUIConnections()
     QObject::connect(ui->volume, &QSlider::valueChanged, this, &RDFDemodGUI::on_volume_valueChanged);
     QObject::connect(ui->squelch, &QSlider::valueChanged, this, &RDFDemodGUI::on_squelch_valueChanged);
     QObject::connect(ui->audioMute, &QToolButton::toggled, this, &RDFDemodGUI::on_audioMute_toggled);
-    QObject::connect(ui->DFButton, &QToolButton::clicked, this, &RDFDemodGUI::on_DF);
     QObject::connect(ui->btnMap, &QToolButton::clicked, this, &RDFDemodGUI::onBtnMapClicked);
 
     
@@ -616,155 +516,3 @@ void RDFDemodGUI::onBtnMapClicked()
     dialog.exec();
 }
 
-void RDFDemodGUI::fetchCenterFreq()
-{
-    QPointer<RDFDemodGUI> guard(this);
-
-    QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QFile syncFile(path + "/kraken_sync.txt");
-    bool isConnected = false;
-
-    if (syncFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        if (syncFile.readLine().trimmed() == "1") {
-            isConnected = true;
-        }
-        syncFile.close();
-    }
-
-    if (!isConnected) {
-        return;
-    }
-
-    QFile file(path + "/ip_device.txt");
-    QString ip = "192.168.1.10";
-
-    if (file.open(QIODevice::ReadOnly | QIODevice::Text))
-    {
-        QString savedIp = file.readLine().trimmed();
-        if (!savedIp.isEmpty()) {
-            ip = savedIp;
-        }
-        file.close();
-    }
-
-    QString urlString = QString("http://%1:8080/api/daq/center-freq").arg(ip);
-    QNetworkRequest request{ QUrl(urlString) };
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-
-    QNetworkReply* reply = m_networkManager->get(request);
-
-    connect(reply, &QNetworkReply::finished, this, [guard, reply]() {
-        if (!guard) {
-            if (reply) reply->deleteLater();
-            return;
-        }
-
-        if (reply->error() == QNetworkReply::NoError) {
-            QByteArray response = reply->readAll();
-            QJsonDocument doc = QJsonDocument::fromJson(response);
-            QJsonObject json = doc.object();
-
-            if (json.contains("status") && json["status"].toString() == "ok") {
-                if (json.contains("vfo_0_freq")) {
-                    double vfoFreqHz = json["vfo_0_freq"].toDouble();
-                    double vfoFreqKHz = vfoFreqHz / 1000.0;
-
-                    // --- TAMPILKAN FREKWENSI KE LABEL freqFromDF ---
-                    if (guard->ui && guard->ui->freqFromDF) {
-                        guard->ui->freqFromDF->setText(QString("%1 kHz").arg(vfoFreqKHz, 0, 'f', 1));
-                    }
-                }
-            }
-        }
-        else {
-            if (guard->ui && guard->ui->freqFromDF) {
-                guard->ui->freqFromDF->setText("API Error");
-            }
-        }
-        if (reply) reply->deleteLater();
-        });
-}
-
-void RDFDemodGUI::fetchDaqStatus()
-{
-    QPointer<RDFDemodGUI> guard(this);
-
-    QString path = QStandardPaths::writableLocation(QStandardPaths::AppDataLocation);
-    QFile syncFile(path + "/kraken_sync.txt");
-    bool isSyncEnabled = false;
-
-    if (syncFile.open(QIODevice::ReadOnly | QIODevice::Text)) {
-        if (syncFile.readLine().trimmed() == "1") {
-            isSyncEnabled = true;
-        }
-        syncFile.close();
-    }
-
-    if (!isSyncEnabled) {
-        if (ui) {
-            ui->connStatusLabel->setText("Device Status : <span style='color: #cc0000; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>Disconnected</span>");
-            ui->daqStatusLabel->setText("DAQ Status : <span style='color: #cc0000; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>Disconnected</span>");
-        }
-        return;
-    }
-
-    QFile file(path + "/ip_device.txt");
-    QString ip = "192.168.1.10";
-
-    if (file.open(QIODevice::ReadOnly | QIODevice::Text))
-    {
-        QString savedIp = file.readLine().trimmed();
-        if (!savedIp.isEmpty()) {
-            ip = savedIp;
-        }
-        file.close();
-    }
-
-    QString urlString = QString("http://%1:9000/get_map_data").arg(ip);
-    QNetworkRequest request{ QUrl(urlString) };
-    request.setHeader(QNetworkRequest::ContentTypeHeader, "application/json");
-
-    QNetworkReply* reply = m_networkManager->get(request);
-
-    connect(reply, &QNetworkReply::finished, this, [guard, reply]() {
-        if (!guard) {
-            if (reply) reply->deleteLater();
-            return;
-        }
-
-        if (reply->error() == QNetworkReply::NoError) {
-            if (guard->ui) {
-                guard->ui->connStatusLabel->setText("Device Status : <span style='color: #00cc00; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>Connected</span>");
-            }
-
-            QByteArray response = reply->readAll();
-            QJsonDocument doc = QJsonDocument::fromJson(response);
-            QJsonObject json = doc.object();
-
-            if (json.contains("body_daq_conn_status")) {
-                QString daqStatus = json["body_daq_conn_status"].toString();
-                if (guard->ui) {
-                    if (daqStatus.toLower() == "connected") {
-                        guard->ui->daqStatusLabel->setText("DAQ Status : <span style='color: #00cc00; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>Connected</span>");
-                    }
-                    else {
-                        guard->ui->daqStatusLabel->setText(QString("DAQ Status : <span style='color: #ff9900; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>%1</span>").arg(daqStatus));
-                    }
-                }
-            }
-            else {
-                if (guard->ui) {
-                    guard->ui->daqStatusLabel->setText("DAQ Status : <span style='color: #cc0000; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>Unknown</span>");
-                }
-            }
-        }
-        else {
-            if (guard->ui) {
-                guard->ui->connStatusLabel->setText("Device Status : <span style='color: #cc0000; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>API Error</span>");
-                guard->ui->daqStatusLabel->setText("DAQ Status : <span style='color: #cc0000; font-size: 18pt; vertical-align: middle;'>&#9679;</span> <span style='vertical-align: middle;'>Unknown</span>");
-            }
-        }
-
-        if (reply) reply->deleteLater();
-        });
-}

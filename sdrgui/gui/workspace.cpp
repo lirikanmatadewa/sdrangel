@@ -38,11 +38,14 @@
 #include "gui/crightclickenabler.h"
 #include "channel/channelgui.h"
 #include "feature/featuregui.h"
+#include "feature/feature.h"
+#include "feature/featureset.h"
 #include "device/devicegui.h"
 #include "device/deviceset.h"
 #include "mainspectrum/mainspectrumgui.h"
 #include "workspace.h"
 #include "maincore.h"
+#include "settings/instrumentconfigmanager.h"
 
 Workspace::Workspace(int index, QWidget *parent, Qt::WindowFlags flags) :
     QDockWidget(parent, flags),
@@ -188,7 +191,7 @@ Workspace::Workspace(int index, QWidget *parent, Qt::WindowFlags flags) :
     if (m_menuButton) {
         m_titleBarLayout->addWidget(m_menuButton);
     }
-    m_titleBarLayout->addWidget(m_configurationPresetsButton);
+    //m_titleBarLayout->addWidget(m_configurationPresetsButton);
     m_titleBarLayout->addWidget(m_startStopButton);
     m_titleBarLayout->addWidget(m_vline1);
     m_titleBarLayout->addWidget(m_addRxDeviceButton);
@@ -386,10 +389,11 @@ void Workspace::toggleFloating()
 
 void Workspace::addRxDeviceClicked()
 {
-    SamplingDeviceDialog dialog(0, this);
+
+    /*SamplingDeviceDialog dialog(0, this);
 
     m_addRxDeviceButton->setDisabled(true);
-    QString searchString = "PD100[0:0]";
+    QString searchString = "ES300[0:0]";
     QMap<int, QString> deviceMap = dialog.getDeviceMap();
     QList<int> matchingKeys;
 
@@ -401,7 +405,7 @@ void Workspace::addRxDeviceClicked()
     if (matchingKeys.isEmpty()) {
         QMessageBox msgBox;
         msgBox.setIcon(QMessageBox::Information);
-        msgBox.setText("Please plug-in the PD100.");
+        msgBox.setText("Please plug-in the ES300.");
         msgBox.setStandardButtons(QMessageBox::Ok);
         msgBox.setDefaultButton(QMessageBox::Ok);
         msgBox.exec();
@@ -411,9 +415,97 @@ void Workspace::addRxDeviceClicked()
         emit addRxDevice(this, matchingKeys[0]);
     }
 
+    m_addRxDeviceButton->setDisabled(false);*/
+
+    m_addRxDeviceButton->setDisabled(true);
+
+    SamplingDeviceDialog dialog(0, this);
+    const QMap<int, QString> deviceMap = dialog.getDeviceMap();
+
+    dialog.setSelectedDeviceIndex(-1);
+
+    QMap<int, QList<int>> positionToDeviceKeys;
+    QList<int> orderedDeviceKeys;
+
+    INSTRUMENT_CONFIG_MANAGER.initialize();
+    if (INSTRUMENT_CONFIG_MANAGER.hasConfig())
+    {
+        positionToDeviceKeys = INSTRUMENT_CONFIG_MANAGER.resolveOrderedDeviceKeys(deviceMap, "rx");
+        qDebug() << "[Workspace] Returned positionToDeviceKeys size:" << positionToDeviceKeys.size();
+        qDebug() << "[Workspace] Keys:" << positionToDeviceKeys.keys();
+        qDebug() << "[Workspace] Values:" << positionToDeviceKeys.values();
+    }
+
+    if (!positionToDeviceKeys.isEmpty())
+    {
+        for (QMap<int, QList<int>>::const_iterator it = positionToDeviceKeys.cbegin(); it != positionToDeviceKeys.cend(); ++it)
+        {
+            const int workspaceIndex = it.key();
+            const QList<int>& deviceKeys = it.value();
+
+            for (const int deviceKey : deviceKeys)
+            {
+                emit addRxDeviceInWorkspace(workspaceIndex, deviceKey);
+            }
+        }
+    }
+    else
+    {
+        //Fallback path : keep current concept when config is missing / invalid / no match
+            QMap<int, QString> matchingDevice;
+        const QRegularExpression firstOutputRe("^ES300\\[\\d+:0\\]");
+        const int MAX_DEVICE_COUNT = 2;
+
+        for (QMap<int, QString>::const_iterator it = deviceMap.cbegin(); it != deviceMap.cend(); ++it)
+        {
+            if (it.value().contains(firstOutputRe)) {
+                matchingDevice.insert(it.key(), it.value());
+            }
+        }
+
+        if (matchingDevice.isEmpty() || (matchingDevice.size() < MAX_DEVICE_COUNT))
+        {
+            QMessageBox::information(this, tr("Device detection"), tr("Please plug-in the ES300."));
+            m_addRxDeviceButton->setDisabled(false);
+            return;
+        }
+
+        orderedDeviceKeys = matchingDevice.keys();
+
+        QStringList orderedDevices;
+
+        for (QList<int>::const_iterator it = orderedDeviceKeys.cbegin(); it != orderedDeviceKeys.cend(); ++it) {
+            orderedDevices.append(QString("%1: %2").arg(*it).arg(deviceMap.value(*it)));
+        }
+
+        const QString prompt = tr("Detected device order:\n%1\n\nIs this order correct?")
+            .arg(orderedDevices.join("\n"));
+
+        const QMessageBox::StandardButton answer = QMessageBox::question(
+            this,
+            tr("Confirm device order\n(Yes accept the ordering, No reverse the ordering)"),
+            prompt,
+            QMessageBox::Yes | QMessageBox::No,
+            QMessageBox::Yes
+        );
+
+        if (answer != QMessageBox::Yes)
+        {
+            std::reverse(orderedDeviceKeys.begin(), orderedDeviceKeys.end());
+        }
+    }
+
+    if (!orderedDeviceKeys.isEmpty())
+    {
+        int workspaceIndex = 0;
+        for (QList<int>::const_iterator it = orderedDeviceKeys.cbegin(); it != orderedDeviceKeys.cend(); ++it) {
+            emit addRxDeviceInWorkspace(workspaceIndex++, *it);
+        }
+    }
+
     m_addRxDeviceButton->setDisabled(false);
 
-    /* if (dialog.exec() == QDialog::Accepted) { emit addRxDevice(this, dialog.getSelectedDeviceIndex()); } */
+  //  /* if (dialog.exec() == QDialog::Accepted) { emit addRxDevice(this, dialog.getSelectedDeviceIndex()); } */
 }
 
 void Workspace::addTxDeviceClicked()
@@ -958,7 +1050,7 @@ void Workspace::updateStartStopButton(bool checked)
     {
         QIcon startIcon(":/play.png");
         m_startStopButton->setIcon(startIcon);
-        m_startStopButton->setStyleSheet("QToolButton { background-color : blue; }");
+        m_startStopButton->setStyleSheet("QToolButton { background-color : red; }");
         m_startStopButton->setToolTip("Start all devices in workspace");
     }
     else
@@ -1161,15 +1253,23 @@ void Workspace::adjustSubWindowsAfterRestore()
 
 void Workspace::addMapFeatureClicked()
 {
-    /*qDebug() << "--->> " << "eksekusi 8";
-   emit addFeature(this, 8);*/
-
-    qDebug() << "Map Index =" << m_mapFeatureIndex;
-
-    if (m_mapFeatureIndex >= 0)
-    {
-        emit addFeature(this, m_mapFeatureIndex);
+    if (m_mapFeatureIndex < 0) {
+        return;
     }
+
+    // Only allow one Map across all workspaces, including restored Maps.
+    for (const FeatureSet* featureSet : MainCore::instance()->getFeatureeSets())
+    {
+        for (int i = 0; i < featureSet->getNumberOfFeatures(); ++i)
+        {
+            const Feature* feature = featureSet->getFeatureAt(i);
+            if (feature && feature->getURI() == QStringLiteral("sdrangel.feature.map")) {
+                return;
+            }
+        }
+    }
+
+    emit addFeature(this, m_mapFeatureIndex);
 }
 
 void Workspace::setMapFeatureIndex(int index)
