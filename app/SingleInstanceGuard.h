@@ -29,7 +29,7 @@ public:
 
         if (socket.waitForConnected(500))
         {
-            // Another ES300 instance is already running.
+            // Another NavixPD100 instance is already running.
             socket.disconnectFromServer();
             return false;
         }

@@ -460,7 +460,9 @@ void GLSpectrumGUI::displaySettings()
 	ui->calibration->hide();
 	//ui->gotoMarker->hide();
 	ui->stroke->hide();
-	ui->btnCW->hide();
+	//ui->btnCW->hide();
+	ui->btnAis->hide();
+	ui->btnNfm->hide();
 }
 
 void GLSpectrumGUI::displayControls()

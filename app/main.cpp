@@ -56,7 +56,7 @@ static int runQtApplication(int argc, char *argv[], qtwebapp::LoggerWithFile *lo
     QTextCodec::setCodecForCStrings(QTextCodec::codecForName("UTF-8"));
 */
     QCoreApplication::setOrganizationName("BWE Solutions");
-    QCoreApplication::setApplicationName("ES300");
+    QCoreApplication::setApplicationName("NavixPD100");
     QCoreApplication::setApplicationVersion(SDRANGEL_VERSION);
 
 #if QT_VERSION >= QT_VERSION_CHECK(5, 6, 0)
@@ -90,14 +90,14 @@ static int runQtApplication(int argc, char *argv[], qtwebapp::LoggerWithFile *lo
 
     QApplication a(argc, argv);
 
-    // Prevent multiple ES300 instances
-    const QString appId = "BWE_Solutions_ES300_SINGLE_INSTANCE_v1";
+    // Prevent multiple NavixPD100 instances
+    const QString appId = "BWE_Solutions_NavixPD100_SINGLE_INSTANCE_v1";
 
     SingleInstanceGuard singleInstanceGuard(appId);
 
     if (!singleInstanceGuard.tryToRun())
     {
-        qWarning() << "ES300 is already running.";
+        qWarning() << "NavixPD100 is already running.";
         return EXIT_SUCCESS;
     }
 
@@ -279,6 +279,6 @@ int main(int argc, char* argv[])
         delete logger;
     }
     
-    qWarning("ES300 quit.");
+    qWarning("NavixPD100 quit.");
     return res;
 }

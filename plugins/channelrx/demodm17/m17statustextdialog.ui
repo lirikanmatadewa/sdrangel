@@ -21,7 +21,7 @@
   </property>
   <property name="windowIcon">
    <iconset resource="../../../sdrgui/resources/res.qrc">
-    <normaloff>:/es300_icon.png</normaloff>:/es300_icon.png</iconset>
+    <normaloff>:/navix_icon.png</normaloff>:/navix_icon.png</iconset>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <item>

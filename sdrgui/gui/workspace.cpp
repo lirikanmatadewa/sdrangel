@@ -393,7 +393,7 @@ void Workspace::addRxDeviceClicked()
     /*SamplingDeviceDialog dialog(0, this);
 
     m_addRxDeviceButton->setDisabled(true);
-    QString searchString = "ES300[0:0]";
+    QString searchString = "NavixPD100[0:0]";
     QMap<int, QString> deviceMap = dialog.getDeviceMap();
     QList<int> matchingKeys;
 
@@ -405,7 +405,7 @@ void Workspace::addRxDeviceClicked()
     if (matchingKeys.isEmpty()) {
         QMessageBox msgBox;
         msgBox.setIcon(QMessageBox::Information);
-        msgBox.setText("Please plug-in the ES300.");
+        msgBox.setText("Please plug-in the NavixPD100.");
         msgBox.setStandardButtons(QMessageBox::Ok);
         msgBox.setDefaultButton(QMessageBox::Ok);
         msgBox.exec();
@@ -453,8 +453,8 @@ void Workspace::addRxDeviceClicked()
     {
         //Fallback path : keep current concept when config is missing / invalid / no match
             QMap<int, QString> matchingDevice;
-        const QRegularExpression firstOutputRe("^ES300\\[\\d+:0\\]");
-        const int MAX_DEVICE_COUNT = 2;
+        const QRegularExpression firstOutputRe("^PD100\\[\\d+:0\\]");
+        const int MAX_DEVICE_COUNT = 1;
 
         for (QMap<int, QString>::const_iterator it = deviceMap.cbegin(); it != deviceMap.cend(); ++it)
         {
@@ -465,7 +465,7 @@ void Workspace::addRxDeviceClicked()
 
         if (matchingDevice.isEmpty() || (matchingDevice.size() < MAX_DEVICE_COUNT))
         {
-            QMessageBox::information(this, tr("Device detection"), tr("Please plug-in the ES300."));
+            QMessageBox::information(this, tr("Device detection"), tr("Please plug-in the NavixPD100."));
             m_addRxDeviceButton->setDisabled(false);
             return;
         }

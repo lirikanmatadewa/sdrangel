@@ -135,7 +135,7 @@ MainWindow::MainWindow(qtwebapp::LoggerWithFile* logger, const MainParser& parse
 	m_profileDialog(nullptr),
 	m_fftWisdomProcess(nullptr)
 {
-	setWindowTitle("BWE Solutions - ES300");
+	setWindowTitle("BWE Solutions - NavixPD100");
 #ifdef ANDROID
 	bool showWelcome = true;
 #else
@@ -146,7 +146,7 @@ MainWindow::MainWindow(qtwebapp::LoggerWithFile* logger, const MainParser& parse
 	QAccessible::installFactory(AccessibleValueDialZ::factory);
 
 	qDebug() << "MainWindow::MainWindow: start";
-	setWindowTitle("ES300");
+	setWindowTitle("NavixPD100");
 
 	m_instance = this;
 	m_mainCore->m_logger = logger;
@@ -161,14 +161,14 @@ MainWindow::MainWindow(qtwebapp::LoggerWithFile* logger, const MainParser& parse
 	font.setPointSize(9);
 	qApp->setFont(font);
 
-	QPixmap logoPixmap(":/es300_logo.png");
+	QPixmap logoPixmap(":/navic_white.png");
 	SDRangelSplash* splash = new SDRangelSplash(logoPixmap);
 	splash->setMessageRect(QRect(40, 150, 350, 18));
 	splash->show();
 	splash->showStatusMessage("starting...", Qt::white);
 	splash->showStatusMessage("starting...", Qt::white);
 
-	setWindowIcon(QIcon(":/es300_icon.png"));
+	setWindowIcon(QIcon(":/navix_icon.png"));
 #ifndef ANDROID
 	// To save screen space on Android, don't have menu bar. Instead menus are accessed via toolbar button
 	createMenuBar(nullptr);
@@ -1727,17 +1727,17 @@ void MainWindow::createMenuBar(QToolButton* button)
 	QAction* loadedPluginsAction = helpMenu->addAction("Loaded &Plugins...");
 	loadedPluginsAction->setToolTip("List available plugins");
 	QObject::connect(loadedPluginsAction, &QAction::triggered, this, &MainWindow::on_action_Loaded_Plugins_triggered);*/
-	QAction* aboutAction = helpMenu->addAction("&About ES300...");
-	aboutAction->setToolTip("ES300 application details");
+	QAction* aboutAction = helpMenu->addAction("&About NavixPD100...");
+	aboutAction->setToolTip("NavixPD100 application details");
 	QObject::connect(aboutAction, &QAction::triggered, this, &MainWindow::on_action_About_triggered);
 }
 
 void MainWindow::createStatusBar()
 {
 #if QT_VERSION >= QT_VERSION_CHECK(5, 4, 0)
-	m_showSystemWidget = new QLabel("ES300 ", this);
+	m_showSystemWidget = new QLabel("NavixPD100 ", this);
 #else
-	m_showSystemWidget = new QLabel("ES300 ", this);
+	m_showSystemWidget = new QLabel("NavixPD100 ", this);
 #endif
 	statusBar()->addPermanentWidget(m_showSystemWidget);
 
